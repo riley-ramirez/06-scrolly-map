@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MapLibre Scrollytelling Demo</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+    }
+
+    .story-block {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 1rem 2rem;
+    }
+
+    .story-card {
+      width: 100%;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 0.75rem;
+      padding: 1.5rem;
+      box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.08);
+    }
+
+    .map-column {
+      position: relative;
+      min-height: 100vh;
+    }
+
+    .map-fixed {
+      position: fixed;
+      top: 0;
+      right: 0;
+      z-index: -1;
+      width: 100%;
+      height: 100vh;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container-fluid">
+    <div class="row">
+      
+      <!-- Story cards holder-->
+      <div class="col-12 col-lg-5 story-column" id="story">
+
+        <!-- the first story block hard-coded. The others are generated -->
+        <section class="story-block intro-block">
+          <div class="story-card" data-card-type="intro">
+            <h2 class="h4 mb-3 text-center">Places I've Lived</h2>
+            <p class="mb-0 text-center">Let me show you the houses that I've lived in</p>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Map holder -->
+      <div class="col-12 map-column">
+        <div class="map-fixed">
+          <div id="map"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const locations = [
+        {
+            title: "Gledhill Street",
+            lat: 34.241567,
+            lon: -118.538770,
+            zoom: 16,
+            description: "The first house I ever lived in was called 'The Gledhill House', which my family ingeniously named after the street it was on. I lived here until I was 9 years old. I was very sad to leave this house when I was young, but it helped that the house we were moving to had a pool."
+        },
+        {
+            title: "Garden Grove",
+            lat: 34.260589,
+            lon: -118.529656,
+            zoom: 14,
+            description: "Eventually we moved into a slighly bigger house on Garden Grove Avenue. The high school I would eventually attend is a block east of my house on the map. I lived here until I left for college in Seattle, Washington at 18 years old."
+        },
+        {
+            title: "The Alpha Xi Delta Main",
+            lat: 47.665070,
+            lon: -122.309984,
+            zoom: 19,
+            description: "In my second year of college after living in the dorms for a year, I moved into my sorority house which was called The Main. It was a very big house with over 40 girls living in it at once. I really enjoyed living here, but the next house I lived in felt more like home to me. (Fun fact: AXiD sold this house after my senior year.)"
+        },
+        {
+            title: "The Alpha Xi Delta Annex",
+            lat: 47.661462,
+            lon: -122.307563,
+            zoom: 17,
+            description: "The Annex was our sorority's satellite house where most of the older girls lived. I moved into the Annex during spring quarter of my sophomore year, and lived there through the summer and my final year of college. This house was old, rundown and problematic in many ways, but all of its quirks definitely bonded all of the girls together. It was a very special place and if there was ever a time in college that I would want to relive, it would be living in that house with all of my best friends."
+        }
+    ]; //YOU NEED TO EDIT THIS LINE FOR THE MAP TO WORK
+
+
+    //Check out other basemap options here: https://madewithmaplibre.com/basemaps/gallery
+    const map = new maplibregl.Map({
+    container: "map",
+        style: {
+            version: 8,
+            sources: {
+            "raster-tiles": {
+                type: "raster",
+                tiles: [
+                "https://mt0.google.com/vt/lyrs=s&x={x}&y={y}&z={z}",
+                "https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}",
+                "https://mt2.google.com/vt/lyrs=s&x={x}&y={y}&z={z}",
+                "https://mt3.google.com/vt/lyrs=s&x={x}&y={y}&z={z}",
+                ],
+                tileSize: 256,
+            },
+            },
+            layers: [{ id: "raster-layer", type: "raster", source: "raster-tiles" }],
+        },
+    });
+
+    //disable all interactions with the map
+    map.scrollZoom.disable();
+    map.dragPan.disable();
+    map.dragRotate.disable();
+    map.touchZoomRotate.disable();
+    map.doubleClickZoom.disable();
+    map.keyboard.disable();
+
+    // Add markers
+    locations.forEach(location => {
+      new maplibregl.Marker()
+        .setLngLat([location.lon, location.lat])
+        .addTo(map);
+    });
+
+    // Build bounds for opening overview
+    const openingBounds = new maplibregl.LngLatBounds();
+    locations.forEach(location => {
+      openingBounds.extend([location.lon, location.lat]);
+    });
+
+    const storyContainer = document.querySelector("#story");
+
+    locations.forEach((location, index) => {
+      const block = document.createElement("section");
+      block.className = "story-block";
+
+      block.innerHTML = `
+        <div class="story-card" data-card-type="location" data-location-index="${index}">
+          <h2 class="h4 mb-3">${location.title}</h2>
+          <p class="mb-0">${location.description}</p>
+        </div>
+      `;
+
+      storyContainer.appendChild(block);
+    });
+
+    const introCard = document.querySelector('.story-card[data-card-type="intro"]');
+    const allCards = document.querySelectorAll("#story .story-card");
+
+    let activeState = null;
+
+    function showOpeningOverview(animated = true) {
+      if (activeState === "intro") return;
+      activeState = "intro";
+
+      map.fitBounds(openingBounds, {
+        padding: { top: 80, right: 80, bottom: 80, left: 80 },
+        maxZoom: 5,
+        duration: animated ? 1200 : 0
+      });
+    }
+
+    function activateLocation(locationIndex) {
+      if (activeState === locationIndex) return;
+
+      const location = locations[locationIndex];
+      if (!location) return;
+
+      activeState = locationIndex;
+
+      map.flyTo({
+        center: [location.lon, location.lat],
+        zoom: location.zoom,
+        speed: 0.9,
+        curve: 1.2,
+        essential: true
+      });
+    }
+
+    function getClosestCardToViewportMiddle() {
+      const viewportMid = window.innerHeight / 2;
+      let closestCard = null;
+      let closestDistance = Infinity;
+
+      allCards.forEach(card => {
+        const rect = card.getBoundingClientRect();
+        const cardCenter = rect.top + (rect.height / 2);
+        const distance = Math.abs(cardCenter - viewportMid);
+
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestCard = card;
+        }
+      });
+
+      return closestCard;
+    }
+
+    function updateMapFromScroll() {
+      const closestCard = getClosestCardToViewportMiddle();
+      if (!closestCard) return;
+
+      const cardType = closestCard.dataset.cardType;
+
+      if (cardType === "intro") {
+        showOpeningOverview();
+        return;
+      }
+
+      if (cardType === "location") {
+        const locationIndex = Number(closestCard.dataset.locationIndex);
+        activateLocation(locationIndex);
+      }
+    }
+
+  
+    const observer = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            updateMapFromScroll();
+            break;
+          }
+        }
+      },
+      {
+        root: null,
+        rootMargin: "-45% 0px -45% 0px",
+        threshold: 0
+      }
+    );
+
+    allCards.forEach(card => observer.observe(card));
+
+    window.addEventListener("scroll", updateMapFromScroll, { passive: true });
+    window.addEventListener("resize", updateMapFromScroll);
+
+    map.on("load", () => {
+      showOpeningOverview(false);
+    });
+  </script>
+</body>
+</html>
